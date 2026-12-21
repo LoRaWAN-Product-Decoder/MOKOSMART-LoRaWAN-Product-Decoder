@@ -118,7 +118,7 @@ function decodeUplink(input) {
     data.positioning_type = positioningTypeCode == 0 ? "Normal" : "Downlink for position";
 
     var tamperAlarmCode = bytes[index] & 0x80;
-    data.tamper_alarm_status_type = tamperAlarmCode == 0 ? "Tamper Alarm Triggered" : "NO Tamper Alarm";
+    data.tamper_alarm_status_type = tamperAlarmCode == 1 ? "Tamper Alarm Triggered" : "NO Tamper Alarm";
 
     index ++;
 
@@ -261,7 +261,13 @@ function parse_port4_data(data, bytes) {
     if (failedTypeCode == 6 || failedTypeCode == 7 || failedTypeCode == 10
         || failedTypeCode == 11 || failedTypeCode == 12 || failedTypeCode == 13) {
         var data_list = [];
-        obj.pdop = bytesToInt(dataBytes, 0, 1) / 10;
+        const pdop = bytesToInt(dataBytes, 0, 1);
+        if (pdop == 255) {
+            obj.pdop = 'Unknown';
+        } else {
+            obj.pdop = pdop / 10;
+        }
+        
         var temp_sub = dataBytes.slice(1);
         for (var i = 0; i < dataLen - 1; i++) {
             var stringValue = bytesToInt(temp_sub, (i * 1), 1);
@@ -270,6 +276,11 @@ function parse_port4_data(data, bytes) {
         obj.reasons_for_positioning_failure_code = failedTypeCode;
         obj.reasons_for_positioning_failure = posFailedReasonArray[failedTypeCode];
         obj.location_failure_data = data_list;
+        data.obj = obj;
+    } else if (failedTypeCode == 3 || failedTypeCode == 4) {
+        //蓝牙定位失败
+        obj.reasons_for_positioning_failure_code = failedTypeCode;
+        obj.reasons_for_positioning_failure = posFailedReasonArray[failedTypeCode];
         data.obj = obj;
     }
 }
